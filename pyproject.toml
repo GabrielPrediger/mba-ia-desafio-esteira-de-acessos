@@ -9,6 +9,9 @@ dependencies = [
     "mcp>=1.20,<2",
     "pydantic",
     "httpx",
+    "google-adk==2.2.0",
+    "python-dotenv>=1.0,<2",
+    "aiosqlite>=0.20,<1",
 ]
 
 [dependency-groups]
