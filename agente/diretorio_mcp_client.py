@@ -39,6 +39,29 @@ def _normalizar(texto: str) -> str:
     return "".join(c for c in decomposto if not unicodedata.combining(c))
 
 
+def _neutralizar_genero(palavra: str) -> str:
+    """Remove a vogal final de gênero gramatical ('o'/'a') de uma palavra já
+    normalizada, para comparar nomes de cargo sem depender de quem pediu ter
+    escrito a forma exata (masculina) que está no diretório.
+
+    Só se aplica a palavras com mais de 2 letras, para não mexer em
+    preposições curtas ('de', 'da') que o cargo sempre carrega junto."""
+    if len(palavra) > 2 and palavra[-1] in "oa":
+        return palavra[:-1]
+    return palavra
+
+
+def _normalizar_cargo(texto: str) -> str:
+    """``_normalizar`` seguido de neutralização de gênero palavra a palavra.
+
+    Sem isso, "engenheira de software" (como uma pessoa real é descrita no
+    pedido) nunca batia com "Engenheiro de software" (como o cargo está
+    cadastrado no diretório) — ambos os dois viram "engenheir de software"
+    aqui, então passam a bater nos dois sentidos, para qualquer cargo cuja
+    única diferença seja a flexão de gênero."""
+    return " ".join(_neutralizar_genero(p) for p in _normalizar(texto).split())
+
+
 def _resultado_para_dict(resultado: Any) -> dict[str, Any]:
     """Extrai o dict de retorno de uma ferramenta MCP (structuredContent ou texto)."""
     structured = getattr(resultado, "structuredContent", None)
@@ -116,8 +139,8 @@ class DiretorioMCP:
 
     async def validar_cargo(self, cargo: str) -> dict[str, Any] | None:
         cargos, _ = await self.listar_cargos()
-        alvo = _normalizar(cargo)
+        alvo = _normalizar_cargo(cargo)
         for c in cargos:
-            if alvo in (_normalizar(c["id"]), _normalizar(c["nome"])):
+            if alvo in (_normalizar_cargo(c["id"]), _normalizar_cargo(c["nome"])):
                 return c
         return None
